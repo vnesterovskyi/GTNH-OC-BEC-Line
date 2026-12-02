@@ -365,30 +365,28 @@ function controller:runRecipe(initialTier)
   self:setState("RUNNING", nil, true)
 
   local currentTier = initialTier.tier
+  local stableChecks = self.config.timing.completionStableChecks or 2
+  util.requirePositiveInteger(stableChecks, "Completion stable checks")
+  local idleChecks = 0
 
   self:resumeAtBoundary()
 
   while true do
     local state = self.hardware.io.getState()
     self:assertStateUsable(state)
+    if state ~= "idle" then
+      idleChecks = 0
+    end
 
     if state == "idle" then
       if not self.hardware.io.isWorkAllowed() then
         error("IO Node disabled itself before successful recipe completion")
       end
-      local stableChecks = self.config.timing.completionStableChecks or 2
-      util.requirePositiveInteger(stableChecks, "Completion stable checks")
-      for _ = 2, stableChecks do
-        local current = self.hardware.io.getState()
-        self:assertStateUsable(current)
-        if current ~= "idle" then
-          error("IO Node left idle during completion confirmation: " .. tostring(current))
-        end
+      idleChecks = idleChecks + 1
+      if idleChecks >= stableChecks then
+        return
       end
-      return
-    end
-
-    if state == "crafting" then
+    elseif state == "crafting" then
       self.observedActive = true
       if self.environment.afterObservation then
         self.environment.afterObservation()

@@ -970,6 +970,17 @@ state has already fallen back to `idle`. This preserves the lock and pause
 instead of reporting a false successful completion. Inspect the IO Node
 shutdown reason before manually re-enabling it.
 
+### IO Node briefly returns to activity during completion confirmation
+
+An `idle` observation is only a completion candidate. If the IO Node reports
+`crafting` or a paused recipe boundary before
+`timing.completionStableChecks` consecutive idle observations, the controller
+resets confirmation and continues normal recipe handling, including routing
+and nanite-tier changes at paused boundaries. It does not start cleanup or
+release the lock during that transition. Every idle confirmation also checks
+that the IO Node is still enabled; fatal and unexpected states still stop the
+cycle fail-closed.
+
 ### Log briefly shows `crafting` before `[ROUTED]`
 
 This can be a normal handoff transition. Component calls are synchronized
@@ -978,6 +989,16 @@ the armed Controller Hatch reports its first paused boundary. The controller
 keeps pause asserted, leaves the Gate blocked with `water`, keeps nanites home,
 and waits for the paused state. If the boundary never appears, the staging
 timeout stops the cycle fail-closed.
+
+## Regression checks
+
+From the repository root, with Lua 5.2 or newer installed:
+
+```sh
+lua tests/controller_completion.lua
+```
+
+These simulator-based checks do not require OpenComputers hardware.
 
 ## Updating
 
