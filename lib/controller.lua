@@ -463,9 +463,16 @@ function controller:cleanup()
 end
 
 function controller:runInternal()
-  local lockCount = self:reconcile()
-  if self.recoveredComplete then
-    return
+  local lockCount = 0
+  if self.state == "IDLE" then
+    self.observedActive = false
+    self.recoveredComplete = nil
+    self:pause()
+  else
+    lockCount = self:reconcile()
+    if self.recoveredComplete then
+      return
+    end
   end
 
   if lockCount == 0 then
@@ -473,6 +480,10 @@ function controller:runInternal()
   else
     self:setState("LOCKED",
       tostring(lockCount) .. " existing token(s) recovered", true)
+  end
+
+  if not self.hardware.io.isWorkAllowed() then
+    error("IO Node is disabled while a lock is present; preserving the batch")
   end
 
   local recipe = self:waitForStagedRecipe()

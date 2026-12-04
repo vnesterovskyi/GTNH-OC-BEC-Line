@@ -214,31 +214,32 @@ local function runCycle(config, args)
   local hardware = hardwareFactory.build(config)
   local journal = journalClass.new(config.cycle.journalPath)
 
-  local function runOne(lockTimeoutSeconds, stagingTimeoutSeconds)
-    controllerClass.new(hardware, config, {
+  local function newCycle(lockTimeoutSeconds, stagingTimeoutSeconds)
+    return controllerClass.new(hardware, config, {
       journal = journal,
       stepMode = step,
       confirm = confirm,
       lockTimeoutSeconds = lockTimeoutSeconds,
       stagingTimeoutSeconds = stagingTimeoutSeconds,
       log = log,
-    }):run()
+    })
   end
 
   if daemon then
     local batch = 1
+    local instance = newCycle(math.huge, math.huge)
     log("[DAEMON] online; faults stop the process")
     while true do
       log("[DAEMON] waiting for batch #" .. batch)
-      runOne(math.huge, math.huge)
+      instance:run()
       log("[DAEMON] batch #" .. batch .. " complete; safe idle")
       batch = batch + 1
     end
   else
-    runOne(
+    newCycle(
       config.timing.stagingTimeoutSeconds,
       config.timing.stagingTimeoutSeconds
-    )
+    ):run()
   end
 end
 

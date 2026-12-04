@@ -669,6 +669,13 @@ Daemon mode:
 - restores cells home and the water barrier between batches;
 - stops permanently on the first fault.
 
+Startup reconciles the machine and any interrupted batch. After successful
+cleanup, the same controller waits for the next lock with pause asserted,
+nanites home, and the water barrier restored. A next recipe may become visible
+before its token; this does not trigger startup's orphaned-recipe fault or
+permit routing, nanite loading, or resuming before the lock arrives. Starting a
+new controller with an active recipe and no lock still faults fail-closed.
+
 The process intentionally runs in the foreground. Keep the OpenComputers
 computer and terminal session running. After a computer reboot, start the
 daemon again manually.
@@ -996,6 +1003,7 @@ From the repository root, with Lua 5.2 or newer installed:
 
 ```sh
 lua tests/controller_completion.lua
+lua tests/controller_handoff.lua
 ```
 
 These simulator-based checks do not require OpenComputers hardware.
